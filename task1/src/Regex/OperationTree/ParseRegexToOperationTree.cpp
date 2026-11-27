@@ -83,7 +83,7 @@ void regex::ParseRegexToOperationTree::HandleTerminal(const char symbol) {
 }
 
 void regex::ParseRegexToOperationTree::HandleOrSymbol(const char symbol) {
-    const auto active = GetActive();
+    auto active = GetActive();
 
     if (active->Type() == OperationNode::Type::Or) {
         const auto group = std::make_shared<GroupNode>();
@@ -121,6 +121,15 @@ void regex::ParseRegexToOperationTree::HandleOrSymbol(const char symbol) {
     m_activeNode = orNode;
 
     InsertInActive(groupNode);
+
+    active = GetActive();
+    if (
+        active->parent &&
+        active->parent->Type() == OperationNode::Type::Or &&
+        active->Type() == OperationNode::Type::Group
+    ) {
+        m_activeNode = active->parent;
+    }
 }
 
 void regex::ParseRegexToOperationTree::ReplaceNode(const std::shared_ptr<OperationNode>& target, const std::shared_ptr<OperationNode>& replacement) {
@@ -162,10 +171,6 @@ void regex::ParseRegexToOperationTree::InsertInActive(const std::shared_ptr<Oper
     } else if (active->Type() == OperationNode::Type::Or) {
         const auto orNode = std::static_pointer_cast<OrNode>(active);
 
-        orNode->operands.push_back(incorporated);
-        incorporated->parent = orNode;
-        incorporated->slot = &orNode->operands.back();
-
         if (incorporated->Type() != OperationNode::Type::Repeat) {
             const auto group = std::make_shared<GroupNode>();
             m_activeNode = group;
@@ -173,7 +178,14 @@ void regex::ParseRegexToOperationTree::InsertInActive(const std::shared_ptr<Oper
             orNode->operands.push_back(group);
             group->parent = orNode;
             group->slot = &orNode->operands.back();
+
+            InsertInActive(incorporated);
+            return;
         }
+
+        orNode->operands.push_back(incorporated);
+        incorporated->parent = orNode;
+        incorporated->slot = &orNode->operands.back();
     } else if (active->Type() == OperationNode::Type::Repeat) {
         const auto repeatNode = std::static_pointer_cast<RepeatNode>(active);
         if (repeatNode->child)
