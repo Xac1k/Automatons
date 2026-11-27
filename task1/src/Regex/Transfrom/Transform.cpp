@@ -89,44 +89,45 @@ void regex::Transform<AutomatonMoore>::WorkBetween(
     } break;
     case OperationNode::Type::Repeat: {
         const auto repeat = std::static_pointer_cast<RepeatNode>(operation);
-        const auto nextOperation = repeat->child;
-        if (repeat->canOmit) { // *
-            auto newStateID = GetNextStateID();
-            const AutomatonMoore::Transition sourceToTarget{
+        const auto bodyIn = GetNextStateID();
+        const auto bodyOut = GetNextStateID();
+
+        //Добавляем новые вершины
+        for (const auto& stateID : {bodyIn, bodyOut}) {
+            m_moore.states.push_back(AutomatonMoore::State{
+                .stateID = stateID,
+                .output = NO_OUTPUT,
+                .name = stateID
+            });
+        }
+
+        //Вход в альтернативу
+        m_moore.transitions.push_back(AutomatonMoore::Transition{
+            .startID = source,
+            .endID = bodyIn,
+            .signal = EMPTY
+        });
+        //Создание цикла +
+        m_moore.transitions.push_back(AutomatonMoore::Transition{
+            .startID = bodyOut,
+            .endID = bodyIn,
+            .signal = EMPTY
+        });
+        //Выход из альтернативы
+        m_moore.transitions.push_back(AutomatonMoore::Transition{
+            .startID = bodyOut,
+            .endID = target,
+            .signal = EMPTY
+        });
+        //Опциональный пропуск тела цикла
+        if (repeat->canOmit) {
+            m_moore.transitions.push_back(AutomatonMoore::Transition{
                 .startID = source,
                 .endID = target,
                 .signal = EMPTY
-            };
-            const AutomatonMoore::Transition newNodeToSource{
-                .startID = newStateID,
-                .endID = source,
-                .signal = EMPTY
-            };
-            const AutomatonMoore::Transition newNodeToTarget{
-                .startID = newStateID,
-                .endID = target,
-                .signal = EMPTY
-            };
-            const AutomatonMoore::State newState{
-                .stateID = newStateID,
-                .output = NO_OUTPUT,
-                .name = newStateID
-            };
-            m_moore.transitions.push_back(sourceToTarget);
-            m_moore.transitions.push_back(newNodeToSource);
-            m_moore.transitions.push_back(newNodeToTarget);
-
-            m_moore.states.push_back(newState);
-            WorkBetween(source, nextOperation, newStateID);
-        } else { // +
-            const AutomatonMoore::Transition transition{
-                .startID = target,
-                .endID = source,
-                .signal = EMPTY
-            };
-            m_moore.transitions.push_back(transition);
-            WorkBetween(source, nextOperation, target);
+            });
         }
+        WorkBetween(bodyIn, repeat->child, bodyOut);
     } break;
     case OperationNode::Type::Terminal: {
         const auto terminal = std::static_pointer_cast<TerminalNode>(operation);
@@ -142,5 +143,4 @@ void regex::Transform<AutomatonMoore>::WorkBetween(
     } break;
     }
 }
-
 
