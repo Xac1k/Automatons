@@ -1,0 +1,51 @@
+import std.io { Print, Input };
+import std.error as err;
+
+constexpr ValidOperators = ["+", "-", "/", "*", "^"];
+
+type Operator = String { ValidOperators.Contain(self) };
+type PositiveInt = Int { self >= 0 };
+
+fn Calculate(PositiveInt val1, val2, Operator op) -> Int {
+    match(op) {
+        "+": return val1 + val2;
+        "-": return val1 - val2;
+        "/": return val1 // val2;
+        "*": return val1 * val2;
+        "^": return val1 ^ val2;
+    } # Дописывать default не нужно. Компилятор должен понять что op не может быть другой. Выход функции полностью определён
+}
+
+fn main() -> Int {
+    Print(
+        "Calculator Application v 1.2"
+        "  To continue please entre two digits and operation between them."
+        "  Supporting operators: + - / * ^"
+    );
+
+    auto number1 = PositiveInt(Input()).OnParseError(e => {
+        Print(e.message);
+        return 0;
+    });
+    /*
+    Это многостроный комментарий, здесь auto примет тип PositiveInt.
+    Должна произойти:
+        1. Перевод в базовый тип
+        2. Проверка всех constraint наложенных на тип
+    */
+
+    auto operator = Operator(Input()).OnParseError(e => {
+        throw InvalidValue("Оператор некорректен доступные: + - / * ^");
+    });
+    # Это пример однострочного комментария.
+    # Здесь строгая гарантия Operator на выходе
+
+    auto number2 = PositiveInt(Input()).OnParseError(e => {
+        Print(e.message);
+        return 0;
+    });;
+    # Здесь auto принимате тип PositiveInt
+
+    auto result = Calculate(number1, number2, operator);
+    Print(f"The result of ${operator} is ${result} \${it isn't the var}");
+}

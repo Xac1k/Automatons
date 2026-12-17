@@ -1,0 +1,6 @@
+module main;
+import std.io { Print };
+
+fn main() -> Int {
+    Print("Hello world");
+}
