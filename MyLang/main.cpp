@@ -1,3 +1,4 @@
+#include <filesystem>
 #include <include/Lexer.h>
 
 #include <fstream>
@@ -79,16 +80,40 @@ void PrintTokens(const std::vector<Lexer::Token::Struct>& tokens) {
     std::cout << "Total tokens: " << tokens.size() << "\n\n";
 }
 
-int main() {
-    try {
-        std::string source = ReadFile("../examples/Calculator.mylang");
+namespace fs = std::filesystem;
 
-        Lexer::Class lexer;
-        auto tokens = lexer.Tokenize(source);
-        PrintTokens(tokens);
-    }
-    catch (const std::exception& e) {
-        std::cerr << e.what() << '\n';
+int main(int argc, char** argv) {
+    if (argc < 2) {
+        std::cerr << argv[0] << ": No filename given\n";
         return 1;
     }
+
+    std::vector<fs::path> files;
+    for (int i = 1; i < argc; ++i) {
+        std::string filename = argv[i];
+        if (!fs::exists(filename) || !fs::is_regular_file(filename)) {
+            std::cerr << filename << ": No such file or it's directory\n";
+            continue;
+        }
+
+        files.emplace_back(argv[i]);
+    }
+
+    if (files.empty())
+        return 1;
+
+    for (auto& file : files) {
+        try {
+            std::string source = ReadFile(file);
+
+            Lexer::Class lexer;
+            auto tokens = lexer.Tokenize(source);
+            PrintTokens(tokens);
+        }
+        catch (const std::exception& e) {
+            std::cerr << e.what() << '\n';
+            return 1;
+        }
+    }
+
 }
